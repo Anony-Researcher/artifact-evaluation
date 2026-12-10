@@ -103,3 +103,43 @@ This repository includes a large-scale empirical evaluation of the proposed fram
 → Parses Solidity contracts for analysis and transformation
 - `visualize_contract.js`
 → Provides structural visualization of contracts
+
+## Reproducing the conversion experiment (Section 5)
+
+This experiment runs Sahaj's converter on every contract in the dataset
+(`arbiter/processed_v5(7024contracts)/`, 7,023 contracts) and records the
+outcome for each one.
+
+```bash
+# one-time setup
+cd auto_convert && npm install && cd ..
+
+# run the experiment (args: parallel jobs, timeout in seconds per contract)
+bash scripts/run_conversion_experiment.sh 4 60
+
+# print the success rate and the most frequent failure messages
+python3 scripts/summarize_conversion.py
+```
+
+Requirements: Node.js 18 or later, Python 3, and GNU `timeout`/`xargs`
+(Linux, or macOS with coreutils). On two CPU cores the full run takes a few hours.
+
+Outputs, in `experiment_output/conversion/`:
+
+| File | Contents |
+|---|---|
+| `results.csv` | One row per contract: name, converter exit code, number of facets, status |
+| `logs/` | Full converter output for each contract |
+| `diamonds/` | Generated Diamond contracts, one `<Name>facets/` folder each |
+
+Each contract gets one of four statuses:
+
+- `success`: the converter finished without error and wrote at least one facet
+- `skipped_stateless`: the contract has no state variables, so the converter
+  leaves it as a regular contract by design
+- `timeout`: conversion exceeded the time limit
+- `failed`: any other outcome (crash, parse error, no facets written)
+
+This experiment measures the conversion step only. Compilation, deployment and
+gas measurement of the generated Diamonds are covered by the Hardhat scripts
+described above.
